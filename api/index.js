@@ -114,20 +114,22 @@ async function discord(b) {
   if (!env.DISCORD_WEBHOOK_URL) return;
   try {
     const image = await thumbnail(b);
-    const item = `${b.productName}\n${b.category ? b.category + " " : ""}(\`${b.productId}\`)`;
+    const robux = (n) => `\`R$ ${n}\``;
     await fetch(env.DISCORD_WEBHOOK_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json; charset=utf-8" },
       body: JSON.stringify({ allowed_mentions: { parse: [] }, embeds: [{
-        title: `ðï¸ Pembelian Baru â¢ @${b.username}`,
-        color: 3066993,
+        author: { name: "\u{1F6CD}\uFE0F Pembelian Baru" },
+        title: String(b.productName).slice(0, 250),
+        url: `https://www.roblox.com/${String(b.itemType || "").toLowerCase() === "bundle" ? "bundles" : "catalog"}/${b.productId}`,
+        description: `**@${b.username}** \u00B7 \`${b.userId}\`` + (b.category ? `\n${b.category}` : ""),
+        color: 0x7c3aed,
         ...(image && { thumbnail: { url: image } }),
         fields: [
-          { name: "Pembeli", value: `${b.username}\nID: \`${b.userId}\``, inline: true },
-          { name: "Item", value: item.slice(0, 1024), inline: true },
-          { name: "Harga & Cashback", value: `R$ ${b.actualPrice} â¢ CB R$ ${b.cashbackCenti / 100} (${PERCENT}%)`, inline: false },
+          { name: "Harga", value: robux(b.actualPrice), inline: true },
+          { name: `Cashback ${PERCENT}%`, value: robux(b.cashbackCenti / 100), inline: true },
         ],
-        footer: { text: String(b.id).slice(0, 100) + (b.placeId ? ` â¢ Place ${b.placeId}` : "") },
+        footer: { text: String(b.id).slice(0, 100) + (b.placeId ? ` | Place ${b.placeId}` : "") },
         timestamp: new Date(b.timestamp * 1000).toISOString(),
       }] }),
       signal: AbortSignal.timeout(5000),
