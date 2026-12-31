@@ -48,6 +48,22 @@
   .empty{color:var(--mute);text-align:center;padding:32px 0;grid-column:1/-1}
   dialog{border:0;border-radius:20px;background:var(--card);color:var(--text);width:min(92vw,400px);padding:20px}
   dialog::backdrop{background:#120a2eb0}dialog .row button{flex:1}
+  /* padat */
+  body{font-size:14px}h1{font-size:18px}
+  header{padding-bottom:10px}header button{min-height:36px;padding:4px 12px;font-size:13px}
+  .hero{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:16px}
+  .hero b{font-size:24px;white-space:nowrap}.hero span{font-size:11px}
+  .stats{margin:0;gap:16px;text-align:center}.stats b{font-size:18px}
+  .tools{margin-top:10px}#search{min-height:40px;border-radius:12px}
+  #list{gap:8px;margin-top:10px}
+  .card{padding:12px;border-radius:16px}
+  .avatar{width:36px;height:36px;font-size:12px}
+  .name{font-size:15px}.amount{font-size:18px}.sub{font-size:11px}
+  .badge{margin:8px 0;padding:2px 10px;font-size:11px}
+  .claim{padding:6px 0}.claim b{font-size:13px}.claim button{min-height:32px;font-size:12px;padding:2px 10px;border-radius:10px}
+  .actions{display:flex;gap:8px;margin-top:6px}.actions button{flex:1;min-height:40px;font-size:14px;border-radius:12px}
+  nav{padding-top:5px}nav button{min-height:38px;font-size:12px;border-radius:12px}
+  main{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -142,21 +158,22 @@ function playerCard(list) {
   const copy = btn("Salin username", "", async () => {
     try { await navigator.clipboard.writeText(p.username); copy.textContent = "Tersalin"; } catch (e) { $("msg").textContent = "Username: " + p.username; }
   });
-  const way = m.status === "ELIGIBLE" ? " • kirim lewat buyout komunitas" : " • bisa kirim via username";
+  const way = m.status === "ELIGIBLE" ? " \u2022 kirim lewat buyout komunitas" : " \u2022 bisa kirim via username";
   const card = el("article", "card",
     el("div", "row", who("@" + p.username, p.username, "ID " + p.userId),
       el("div", "amount", "R$ " + sum(list))),
     el("span", "badge " + m.status, m.label + (pending ? way : "") + (m.source === "FIRST_SEEN" ? " (perkiraan)" : "")));
   [...list].reverse().forEach((c, i) => {
     const info = el("div", "", el("b", "", `Klaim ${i + 1}: R$ ${c.amount}`),
-      el("div", "sub", time(c.requestedAt)),
-      el("div", "sub", pending ? c.payoutId : c.robloxConfirmedAt ? "Terkonfirmasi di Roblox" : "Menunggu Roblox (pemain harus online)"));
+      el("div", "sub", time(c.requestedAt) + (pending ? "" : c.robloxConfirmedAt ? " - Terkonfirmasi di Roblox" : " - Menunggu pemain online")));
+    info.title = c.payoutId;
     const row = el("div", "row claim", info);
     if (pending && list.length > 1) row.append(btn("Done ini", "", () => askDone([c])));
     card.append(row);
   });
-  if (pending) card.append(btn(list.length > 1 ? `Done semua (R$ ${sum(list)})` : "Done", "primary wide", () => askDone(list)));
-  copy.classList.add("wide"); card.append(copy);
+  const actions = el("div", "actions", copy);
+  if (pending) actions.append(btn(list.length > 1 ? `Done semua (R$ ${sum(list)})` : "Done", "primary", () => askDone(list)));
+  card.append(actions);
   return card;
 }
 
@@ -175,7 +192,7 @@ function render() {
   let cards;
   if (tab === "TOP") {
     cards = top10.filter(match).map((p) => el("article", "card row",
-      who(`#${p.rank} @${p.username}`, p.username, `${p.purchases} pembelian • cashback R$ ${p.totalCashback}`),
+      who(`#${p.rank} @${p.username}`, p.username, `${p.purchases} pembelian \u2022 cashback R$ ${p.totalCashback}`),
       el("div", "amount", "R$ " + p.totalSpent)));
   } else {
     const groups = new Map();
