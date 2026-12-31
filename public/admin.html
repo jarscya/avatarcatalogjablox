@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>JaBLOX Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{color-scheme:light;--bg:#f4f1fd;--card:#fff;--soft:#ece6fd;--line:#e7e2f6;--text:#17123a;--mute:#6d678c;--p:#6a2fe0;--pt:#5b21c9;--ok:#0f7a48;--wait:#965a00;--shadow:0 8px 24px #4c2a9a14}
+  :root[data-theme=dark]{color-scheme:dark;--bg:#100d1f;--card:#1a1630;--soft:#28214a;--line:#2e2852;--text:#f1eefc;--mute:#a49ec4;--pt:#bda2ff;--ok:#4bd694;--wait:#ffba4d;--shadow:none}
+  *{box-sizing:border-box}[hidden]{display:none!important}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;min-height:100vh}
+  h1,h2{margin:0;font-weight:800}h1{font-size:22px}h2{font-size:16px;margin:20px 0 10px}
+  input,select,button{font:inherit;font-size:16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);min-height:46px;padding:8px 14px}
+  input,select{width:100%;min-width:0}
+  button{cursor:pointer;font-weight:600;white-space:nowrap}
+  button.primary{background:linear-gradient(135deg,#7c3aed,#4c1fb0);border:0;color:#fff}
+  button:disabled{opacity:.5}
+  :focus-visible{outline:3px solid #a78bfa;outline-offset:2px}
+  #login{max-width:400px;margin:0 auto;padding:max(10vh,32px) 16px}
+  .brand,.hero{background:linear-gradient(135deg,#7c3aed,#32176f);color:#fff;border-radius:22px}
+  .brand{padding:28px 24px 56px}.brand p{margin:6px 0 0;opacity:.8}
+  #login .panel{display:grid;gap:12px;background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:20px;margin:-32px 12px 0;position:relative}
+  #login label{font-weight:600;font-size:13px}
+  .pw{display:flex;gap:8px}
+  header,main{max-width:1080px;margin:auto;padding:16px}
+  header{display:flex;justify-content:space-between;align-items:center;padding-top:calc(16px + env(safe-area-inset-top))}
+  main{padding-top:0;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+  .hero{padding:20px}.hero b{display:block;font-size:34px;font-weight:800}.hero span{opacity:.8;font-size:13px}
+  .stats{display:flex;gap:28px;margin-top:12px}.stats b{font-size:20px}
+  #msg{min-height:22px;color:var(--wait);margin:8px 16px;text-align:center}
+  nav{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;background:var(--card);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+  nav button{flex:1;max-width:140px;border:0;background:none;color:var(--mute);font-size:13px;padding:6px 2px}
+  nav button[aria-selected=true]{background:var(--soft);color:var(--pt)}
+  .tools{display:flex;gap:8px;margin-top:16px}
+  #list{display:grid;gap:12px;margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));align-items:start}
+  .card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px;overflow-wrap:anywhere}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .who{display:flex;gap:12px;align-items:center;min-width:0}
+  .avatar{flex:none;width:44px;height:44px;border-radius:50%;background:var(--soft);color:var(--pt);display:grid;place-items:center;font-weight:800;text-transform:uppercase}
+  .name{font-weight:800;font-size:16px}.sub{color:var(--mute);font-size:12px}
+  .amount{font-size:21px;font-weight:800;white-space:nowrap}
+  .badge{display:inline-block;margin:10px 0;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:600;background:var(--soft);color:var(--mute)}
+  .ELIGIBLE{color:var(--ok)}.WAITING{color:var(--wait)}
+  .claim{border-top:1px solid var(--line);padding:10px 0}.claim button{min-height:38px;font-size:14px}
+  .wide{width:100%;margin-top:8px}
+  .set{display:grid;gap:6px;margin-bottom:14px;font-weight:600}
+  .empty{color:var(--mute);text-align:center;padding:32px 0;grid-column:1/-1}
+  dialog{border:0;border-radius:20px;background:var(--card);color:var(--text);width:min(92vw,400px);padding:20px}
+  dialog::backdrop{background:#120a2eb0}dialog .row button{flex:1}
+</style>
+</head>
+<body>
+<form id="login">
+  <div class="brand"><h1>JaBLOX Admin</h1><p>Kelola cashback dan payout</p></div>
+  <div class="panel">
+    <label for="pw">Password admin</label>
+    <div class="pw"><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="peek">Lihat</button></div>
+    <button class="primary">Masuk</button>
+  </div>
+</form>
+<div id="msg" role="status"></div>
+<div id="app" hidden>
+  <header><h1 id="title"></h1><button id="refresh">Muat ulang</button></header>
+  <main>
+    <div class="hero"><span>Robux pending</span><b id="robux"></b><div class="stats" id="stats"></div></div>
+    <div class="tools"><input id="search" type="search" placeholder="Cari username atau User ID"></div>
+    <div id="list"></div>
+    <section id="settings" hidden>
+      <h2>Tampilan dan perilaku</h2>
+      <div class="card">
+        <label class="set">Tema<select data-k="theme"><option value="light">Terang</option><option value="dark">Gelap</option></select></label>
+        <label class="set">Muat ulang otomatis<select data-k="refresh"><option value="0">Mati</option><option value="20">Tiap 20 detik</option><option value="60">Tiap 1 menit</option></select></label>
+        <label class="set">Urutan pending<select data-k="order"><option value="old">Paling lama menunggu dulu</option><option value="new">Terbaru dulu</option><option value="big">Robux terbesar dulu</option></select></label>
+        <label class="set">Konfirmasi sebelum Done<select data-k="confirm"><option value="1">Tanya dulu (disarankan)</option><option value="0">Langsung Done</option></select></label>
+      </div>
+      <button id="out" class="wide">Keluar</button>
+    </section>
+  </main>
+  <nav id="tabs"><button data-t="PENDING">Pending</button><button data-t="DONE">Done</button><button data-t="ALL">Semua</button><button data-t="TOP">Top</button><button data-t="SET">Setting</button></nav>
+</div>
+<dialog id="ask"><p id="askText"></p><div class="row"><button id="no">Batal</button><button id="yes" class="primary">Ya, sudah dikirim</button></div></dialog>
+<script>
+const $ = (id) => document.getElementById(id);
+let key = sessionStorage.getItem("adminKey") || "", tab = "PENDING", payouts = [], top10 = [], pendingIds = [], timer;
+let prefs = { theme: "light", refresh: "20", order: "old", confirm: "1" };
+try { Object.assign(prefs, JSON.parse(localStorage.getItem("adminPrefs"))); } catch (e) {}
+function applyPrefs() {
+  document.documentElement.dataset.theme = prefs.theme;
+  clearInterval(timer);
+  if (+prefs.refresh) timer = setInterval(() => { if (!$("app").hidden && !$("ask").open && !document.hidden) load(); }, prefs.refresh * 1000);
+}
+
+async function call(path, opts = {}) {
+  const r = await fetch("/api" + path, { ...opts, headers: { "Content-Type": "application/json", "x-admin-key": key } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status });
+  return j;
+}
+// semua teks lewat textContent, jadi aman dari HTML sisipan
+function el(tag, cls, ...kids) { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; }
+function btn(text, cls, fn) { const b = el("button", cls, text); b.type = "button"; b.onclick = fn; return b; }
+const who = (title, name, sub) => el("div", "who", el("div", "avatar", String(name).slice(0, 2)), el("div", "", el("div", "name", title), el("div", "sub", sub)));
+const sum = (a) => a.reduce((t, p) => t + p.amount, 0);
+const time = (s) => s ? s + " UTC" : "";
+
+async function load() {
+  try {
+    const [a, b] = await Promise.all([call("/admin/payouts"), call("/top-spenders?limit=50")]);
+    payouts = a.payouts; top10 = b.top;
+    $("login").hidden = true; $("app").hidden = false;
+    render();
+  } catch (e) {
+    if (e.status === 401) logout("Password salah."); else $("msg").textContent = "Gagal memuat: " + e.message;
+  }
+}
+function logout(message) {
+  key = ""; sessionStorage.removeItem("adminKey");
+  $("app").hidden = true; $("login").hidden = false; $("msg").textContent = message || "";
+}
+
+function askDone(list) {
+  pendingIds = list.map((p) => p.payoutId);
+  $("askText").textContent = `Sudah kirim R$ ${sum(list)} ke @${list[0].username}? ${list.length} klaim akan ditandai DONE.`;
+  if (prefs.confirm === "0") $("yes").onclick(); else $("ask").showModal();
+}
+$("yes").onclick = async () => {
+  if ($("yes").disabled) return;
+  $("yes").disabled = true;
+  try {
+    const r = await call("/admin/payout/done-bulk", { method: "POST", body: JSON.stringify({ payoutIds: pendingIds }) });
+    $("msg").textContent = `${r.done} klaim (R$ ${r.total}) ditandai DONE. Roblox mengonfirmasi saat pemain online.`;
+    await load();
+  } catch (e) { $("msg").textContent = "Gagal: " + e.message; }
+  $("yes").disabled = false; $("ask").close();
+};
+$("no").onclick = () => $("ask").close();
+
+// satu kartu per pemain + status; tiap klaim tetap tampil sendiri
+function playerCard(list) {
+  const p = list[0], m = p.membership, pending = p.status === "PENDING";
+  const copy = btn("Salin username", "", async () => {
+    try { await navigator.clipboard.writeText(p.username); copy.textContent = "Tersalin"; } catch (e) { $("msg").textContent = "Username: " + p.username; }
+  });
+  const way = m.status === "ELIGIBLE" ? " • kirim lewat buyout komunitas" : " • bisa kirim via username";
+  const card = el("article", "card",
+    el("div", "row", who("@" + p.username, p.username, "ID " + p.userId),
+      el("div", "amount", "R$ " + sum(list))),
+    el("span", "badge " + m.status, m.label + (pending ? way : "") + (m.source === "FIRST_SEEN" ? " (perkiraan)" : "")));
+  [...list].reverse().forEach((c, i) => {
+    const info = el("div", "", el("b", "", `Klaim ${i + 1}: R$ ${c.amount}`),
+      el("div", "sub", time(c.requestedAt)),
+      el("div", "sub", pending ? c.payoutId : c.robloxConfirmedAt ? "Terkonfirmasi di Roblox" : "Menunggu Roblox (pemain harus online)"));
+    const row = el("div", "row claim", info);
+    if (pending && list.length > 1) row.append(btn("Done ini", "", () => askDone([c])));
+    card.append(row);
+  });
+  if (pending) card.append(btn(list.length > 1 ? `Done semua (R$ ${sum(list)})` : "Done", "primary wide", () => askDone(list)));
+  copy.classList.add("wide"); card.append(copy);
+  return card;
+}
+
+function render() {
+  const pend = payouts.filter((p) => p.status === "PENDING");
+  $("robux").textContent = "R$ " + sum(pend);
+  $("stats").replaceChildren(...[["Pemain menunggu", new Set(pend.map((p) => p.userId)).size], ["Klaim pending", pend.length]]
+    .map(([label, v]) => el("div", "", el("b", "", String(v)), el("span", "", label))));
+  $("title").textContent = { PENDING: "Pending", DONE: "Done", ALL: "Semua klaim", TOP: "Top spender", SET: "Setting" }[tab];
+  $("settings").hidden = tab !== "SET";
+  $("list").hidden = $("search").parentElement.hidden = tab === "SET";
+  document.querySelector(".hero").hidden = tab !== "PENDING";
+  for (const b of $("tabs").children) b.setAttribute("aria-selected", b.dataset.t === tab);
+  const s = $("search").value.trim().toLowerCase();
+  const match = (p) => !s || String(p.username).toLowerCase().includes(s) || String(p.userId).includes(s);
+  let cards;
+  if (tab === "TOP") {
+    cards = top10.filter(match).map((p) => el("article", "card row",
+      who(`#${p.rank} @${p.username}`, p.username, `${p.purchases} pembelian • cashback R$ ${p.totalCashback}`),
+      el("div", "amount", "R$ " + p.totalSpent)));
+  } else {
+    const groups = new Map();
+    for (const p of payouts.filter((p) => (tab === "ALL" || p.status === tab) && match(p))) {
+      const k = p.userId + p.status;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(p);
+    }
+    cards = [...groups.values()];
+    if (tab === "PENDING" && prefs.order === "old") cards.reverse();
+    if (tab === "PENDING" && prefs.order === "big") cards.sort((a, b) => sum(b) - sum(a));
+    cards = cards.map(playerCard);
+  }
+  $("list").replaceChildren(...(cards.length ? cards : [el("div", "empty", s ? "Tidak ada yang cocok." : "Belum ada data.")]));
+}
+
+$("login").onsubmit = (e) => { e.preventDefault(); key = $("pw").value; sessionStorage.setItem("adminKey", key); $("msg").textContent = ""; load(); };
+$("out").onclick = () => logout();
+$("refresh").onclick = load;
+$("search").oninput = render;
+$("tabs").onclick = (e) => { if (e.target.dataset.t) { tab = e.target.dataset.t; render(); } };
+if (key) load();
+for (const sel of document.querySelectorAll("[data-k]")) {
+  sel.value = prefs[sel.dataset.k];
+  sel.onchange = () => {
+    prefs[sel.dataset.k] = sel.value;
+    try { localStorage.setItem("adminPrefs", JSON.stringify(prefs)); } catch (e) {}
+    applyPrefs(); render();
+  };
+}
+$("peek").onclick = () => {
+  const hide = $("pw").type === "text";
+  $("pw").type = hide ? "password" : "text"; $("peek").textContent = hide ? "Lihat" : "Tutup";
+};
+applyPrefs();
+</script>
+</body>
+</html>
