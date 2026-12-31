@@ -154,12 +154,21 @@ function eligibility(row) {
 }
 const memberships = async () => new Map((await raw(`${q("MEMBERSHIP")}!A2:F`)).map((r) => [String(r[0]), r]));
 
+// Dihitung langsung dari TRANSACTIONS (bukan dari rumus di tab CASHBACK).
+// Kolom: C=UserId D=Username H=ActualPrice I=Cashback
 async function topSpenders(limit) {
   const n = Math.min(Math.max(Number(limit) || 10, 1), 100);
-  const top = (await raw(`${q("CASHBACK")}!A2:I`)).filter((r) => r[0])
-    .map((r) => ({ userId: Number(r[0]), username: String(r[1]), totalSpent: Number(r[2]) || 0,
-      totalCashback: Number(r[3]) || 0, purchases: Number(r[7]) || 0 }))
-    .sort((a, b) => b.totalSpent - a.totalSpent).slice(0, n)
+  const players = new Map();
+  for (const r of await raw(`${q("TRANSACTIONS")}!A2:I`)) {
+    if (!Number(r[2])) continue;
+    const p = players.get(String(r[2])) || { userId: Number(r[2]), username: "", totalSpent: 0, totalCashback: 0, purchases: 0 };
+    p.username = String(r[3]);
+    p.totalSpent += Number(r[7]) || 0;
+    p.totalCashback = Math.round((p.totalCashback + (Number(r[8]) || 0)) * 100) / 100;
+    p.purchases += 1;
+    players.set(String(r[2]), p);
+  }
+  const top = [...players.values()].sort((a, b) => b.totalSpent - a.totalSpent).slice(0, n)
     .map((p, i) => ({ rank: i + 1, ...p }));
   return { top };
 }
