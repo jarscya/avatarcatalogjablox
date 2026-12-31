@@ -80,6 +80,32 @@
   .tools button{min-height:40px;border-radius:12px;display:flex;align-items:center;gap:6px;font-size:13px}
   @media(min-width:700px){.player{grid-template-columns:1fr auto auto}.btns{grid-column:auto}#list{grid-template-columns:repeat(auto-fill,minmax(min(100%,500px),1fr))}}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  /* v4: ringkas seperti contoh */
+  header{padding:calc(10px + env(safe-area-inset-top)) 12px 8px}main{padding-left:12px;padding-right:12px}
+  .title{display:flex;align-items:center;gap:8px}.logo{width:28px;height:28px;border-radius:8px;transform:rotate(12deg);background:linear-gradient(135deg,#b78bff,#6a2fe0);color:#fff;display:grid;place-items:center;font-weight:800}
+  header button{display:flex;align-items:center;gap:5px;border-radius:99px}header svg{width:14px;height:14px}
+  .hero{display:grid;grid-template-columns:2fr 1fr 1fr;gap:0;padding:8px 0;border:1px solid #8b5cf6;background:linear-gradient(135deg,#4a2595,#2a1760)}
+  .hero>div:first-child{display:flex;align-items:center;gap:10px;padding:0 12px}.hero>div:first-child>svg{width:30px;height:30px;color:#c4a5ff}
+  .stats{display:contents}.stats>div{display:grid;justify-items:center;border-left:1px solid #ffffff2b;line-height:1.2}
+  .stats svg{width:15px;height:15px;color:#c4a5ff}.stats b{font-size:14px}.hero b{font-size:21px;line-height:1.2}
+  #list{gap:6px;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))}
+  .card{padding:8px 10px;border-radius:12px}
+  .player{gap:2px 8px}.who{gap:8px}.avatar{width:30px;height:30px;font-size:11px}
+  .name{font-size:13px}.sub{font-size:10.5px}.amount{font-size:15px;align-self:start}
+  .player{grid-template-columns:minmax(0,1fr) auto}
+  .foot{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .foot .badge{white-space:nowrap;margin:0;font-size:10px;padding:2px 8px}.badge.ELIGIBLE{background:#10b98124}
+  .btns{display:flex;gap:5px;margin-left:auto}.btns button{min-height:28px;padding:2px 8px;font-size:11px;border-radius:8px;gap:4px}.btns svg{width:13px;height:13px}
+  .nota{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:11.5px}
+  .head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .code{border:1px solid #7c3aed;border-radius:99px;padding:2px 8px;font-size:10px;color:var(--pt)}
+  .line{display:flex;justify-content:space-between;gap:8px;padding:3px 0}.line span{color:var(--mute)}
+  .status{background:var(--soft);color:var(--pt);border-radius:99px;padding:4px 10px;margin:4px 0;display:flex;justify-content:space-between;align-items:center}
+  .status button{min-height:24px;font-size:10.5px;padding:0 8px;border-radius:99px}
+  .two{display:flex;gap:6px;margin-top:6px}.two button{flex:1;display:flex;justify-content:center;align-items:center;gap:5px;min-height:32px;font-size:12px;border-radius:99px}
+  .rank{flex:none;width:22px;text-align:center;font-weight:800;color:var(--mute);font-size:13px}
+  .r1{color:#f5b301}.r2{color:#a7b0c0}.r3{color:#d0844a}
+  .right{text-align:right;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -93,10 +119,10 @@
 </form>
 <div id="msg" role="status"></div>
 <div id="app" hidden>
-  <header><h1 id="title"></h1><button id="refresh">Muat ulang</button></header>
+  <header><div class="title"><div class="logo" aria-hidden="true">J</div><h1 id="title"></h1></div><button id="refresh">Muat ulang</button></header>
   <main>
-    <div class="hero"><span>Robux pending</span><b id="robux"></b><div class="stats" id="stats"></div></div>
-    <div class="tools"><input id="search" type="search" placeholder="Cari username atau User ID"><button id="filter" type="button">Semua</button></div>
+    <div class="hero"><div id="coin"><div><span>Robux pending</span><b id="robux"></b></div></div><div class="stats" id="stats"></div></div>
+    <div class="tools"><input id="search" type="search" placeholder="Cari username atau ID..."><button id="filter" type="button">Semua</button></div>
     <div id="list"></div>
     <section id="settings" hidden>
       <h2>Tampilan dan perilaku</h2>
@@ -169,6 +195,8 @@ $("yes").onclick = async () => {
 $("no").onclick = () => $("ask").close();
 
 const ICONS = {
+  users: "M9 11a3 3 0 1 0 0-6a3 3 0 0 0 0 6M3 20c0-6 12-6 12 0M16 6a3 3 0 0 1 0 5M18 15c2 1 3 2 3 5", clock: "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3 2",
+  coin: "M12 2l9 5v10l-9 5-9-5V7zM12 8l4 2v4l-4 2-4-2v-4z", reload: "M20 12a8 8 0 1 1-3-6M18 2v5h-5",
   nota: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6", copy: "M9 9h11v11H9zM5 15H4V4h11v1", done: "M5 12l5 5 9-10",
   PENDING: "M3 11l9-8 9 8v10h-6v-6H9v6H3z", DONE: "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M8 12l3 3 5-6",
   ALL: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", TOP: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 2 4 4 4M16 6h4c0 3-2 4-4 4M12 13v5M8 20h8",
@@ -195,38 +223,49 @@ const notaText = (list) => [`Nota JaBLOX - @${list[0].username} (ID ${list[0].us
   ...[...list].reverse().map((c, i) => `${i + 1}. ${c.payoutId} | R$ ${c.amount} | ${localTime(c.requestedAt)} | ${state(c)}`),
   `Total: R$ ${sum(list)}`].join("\n");
 
-// satu baris per pemain + status; semua klaim dan ID transaksinya ada di nota
+// satu kartu ringkas per pemain + status; semua klaim dan ID transaksinya ada di nota
 function playerCard(list) {
   const p = list[0], m = p.membership, pending = p.status === "PENDING", k = p.userId + p.status, open = opened.has(k);
-  const info = who("@" + p.username, p.username, `ID ${p.userId}` + (list.length > 1 ? ` - ${list.length} klaim` : ""));
-  info.lastChild.append(el("span", "badge " + m.status, m.label + (m.source === "FIRST_SEEN" ? " (perkiraan)" : "")));
+  const toggle = () => { if (opened.has(k)) opened.delete(k); else { opened.add(k); justOpened = k; } render(); };
   const btns = el("div", "btns",
-    iconBtn("nota", open ? "Tutup" : "Nota", "", () => { if (open) opened.delete(k); else { opened.add(k); justOpened = k; } render(); }),
+    iconBtn("nota", "Nota", open ? "primary" : "", toggle),
     iconBtn("copy", "Salin USN", "", () => copyText(p.username, "Username")));
   if (pending) btns.append(iconBtn("done", list.length > 1 ? `Done ${list.length}` : "Done", "primary", () => askDone(list)));
-  const amount = el("div", "amount", "R$ " + sum(list));
-  const card = el("article", open ? "card open" : "card", el("div", "player", info, amount, btns));
-  if (open) {
-    const nota = el("div", justOpened === k ? "nota anim" : "nota");
-    if (pending) nota.append(el("div", "sub", m.status === "ELIGIBLE" ? "Kirim lewat buyout komunitas" : "Bisa dikirim via username"));
-    [...list].reverse().forEach((c, i) => {
-      const row = el("div", "row claim", el("div", "", el("b", "", `Klaim ${i + 1}: R$ ${c.amount}`),
-        el("div", "sub", c.payoutId), el("div", "sub", localTime(c.requestedAt)), el("div", "sub", state(c))));
-      if (pending && list.length > 1) row.append(btn("Done ini", "", () => askDone([c])));
-      nota.append(row);
-    });
-    nota.append(iconBtn("copy", "Salin nota", "wide", () => copyText(notaText(list), "Nota")));
-    nota.lastChild.style.cssText = "display:flex;gap:6px;justify-content:center;align-items:center";
-    card.append(nota);
-  }
+  const badge = el("span", "badge " + m.status, (m.source === "FIRST_SEEN" ? "~ " : "") + m.label);
+  const card = el("article", open ? "card open" : "card", el("div", "player",
+    who("@" + p.username, p.username, `ID ${p.userId}` + (list.length > 1 ? ` - ${list.length} klaim` : "")),
+    el("div", "amount", "R$ " + sum(list)), el("div", "foot", badge, btns)));
+  if (!open) return card;
+
+  const line = (label, value) => el("div", "line", el("span", "", label), el("b", "", value));
+  const nota = el("div", justOpened === k ? "nota anim" : "nota", el("div", "head",
+    el("div", "", el("b", "", "Nota Transaksi"), el("div", "sub", m.status === "ELIGIBLE" ? "Kirim lewat buyout komunitas" : "Bisa dikirim via username")),
+    el("span", "code", list.length > 1 ? `${list.length} transaksi` : p.payoutId)));
+  [...list].reverse().forEach((c, i) => {
+    if (list.length > 1) nota.append(line(`Klaim ${i + 1}`, c.payoutId));
+    nota.append(line("Tanggal klaim", localTime(c.requestedAt)), line("Jumlah", "R$ " + c.amount));
+    const status = el("div", "status", el("span", "", state(c)));
+    if (pending && list.length > 1) status.append(btn("Done ini", "", () => askDone([c])));
+    nota.append(status);
+  });
+  nota.append(line("User ID", String(p.userId)), line("Total", "R$ " + sum(list)),
+    el("div", "two", iconBtn("copy", "Salin nota", "primary", () => copyText(notaText(list), "Nota")), btn("Tutup", "", toggle)));
+  card.append(nota);
   return card;
+}
+
+function topCard(p) {
+  const left = who("@" + p.username, p.username, `${p.purchases} pembelian`);
+  left.prepend(el("div", "rank r" + p.rank, String(p.rank)));
+  return el("article", "card row", left, el("div", "right",
+    el("div", "amount", "R$ " + p.totalSpent), el("div", "sub ELIGIBLE", "Cashback R$ " + p.totalCashback)));
 }
 
 function render() {
   const pend = payouts.filter((p) => p.status === "PENDING");
   $("robux").textContent = "R$ " + sum(pend);
-  $("stats").replaceChildren(...[["Pemain menunggu", new Set(pend.map((p) => p.userId)).size], ["Klaim pending", pend.length]]
-    .map(([label, v]) => el("div", "", el("b", "", String(v)), el("span", "", label))));
+  $("stats").replaceChildren(...[["Pemain", new Set(pend.map((p) => p.userId)).size, "users"], ["Klaim", pend.length, "clock"]]
+    .map(([label, v, ic]) => el("div", "", icon(ic), el("b", "", String(v)), el("span", "", label))));
   $("title").textContent = { PENDING: "Pending", DONE: "Done", ALL: "Semua klaim", TOP: "Top spender", SET: "Setting" }[tab];
   $("settings").hidden = tab !== "SET";
   $("list").hidden = $("search").parentElement.hidden = tab === "SET";
@@ -237,9 +276,7 @@ function render() {
   const match = (p) => !s || String(p.username).toLowerCase().includes(s) || String(p.userId).includes(s);
   let cards;
   if (tab === "TOP") {
-    cards = top10.filter(match).map((p) => el("article", "card row",
-      who(`#${p.rank} @${p.username}`, p.username, `${p.purchases} pembelian \u2022 cashback R$ ${p.totalCashback}`),
-      el("div", "amount", "R$ " + p.totalSpent)));
+    cards = top10.filter(match).map(topCard);
   } else {
     const groups = new Map();
     for (const p of payouts.filter((p) => (tab === "ALL" || p.status === tab) && match(p) && fit(p))) {
@@ -264,6 +301,8 @@ $("refresh").onclick = load;
 $("search").oninput = render;
 $("filter").onclick = () => { show = { ALL: "YES", YES: "NO", NO: "ALL" }[show]; render(); };
 for (const b of $("tabs").children) b.prepend(icon(b.dataset.t));
+$("coin").prepend(icon("coin"));
+$("refresh").prepend(icon("reload"));
 $("tabs").onclick = (e) => { const b = e.target.closest("button"); if (b) { tab = b.dataset.t; scrollTo(0, 0); render(); } };
 if (key) load();
 for (const sel of document.querySelectorAll("[data-k]")) {
