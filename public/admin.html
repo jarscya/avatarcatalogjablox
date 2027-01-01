@@ -63,6 +63,7 @@ main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}.who{display:flex;gap:8px;align-items:center;min-width:0}
 .rank{width:20px;text-align:center;font-weight:800;color:var(--mute)}.r1{color:#e0a100}.r2{color:#8b95a8}.r3{color:#c4773a}.right{text-align:right}
 .set{display:grid;gap:6px;margin-bottom:12px;font-weight:600}.wide{width:100%;margin-top:8px}
+#csvBtn{display:flex;gap:7px;align-items:center;justify-content:center;font-size:13px}
 #settings{animation:in .3s ease-out}
 #msg{position:fixed;z-index:6;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:92vw;background:var(--solid);border:1px solid var(--edge);border-radius:12px;padding:8px 14px;font-size:12px;box-shadow:var(--shadow);animation:in .25s}
 #msg:empty{display:none}
@@ -105,6 +106,7 @@ dialog[open]{animation:in .22s ease-out}dialog::backdrop{background:#0b0720a8}di
     <div class="hello"><h1 id="title"></h1><p id="subtitle"></p></div>
     <div class="hero" id="hero"></div>
     <div class="tools"><div class="search" id="searchbox"><input id="search" type="search" placeholder="Cari username atau ID..."></div><button id="filter" type="button">Semua</button></div>
+<button id="csvBtn" class="wide primary" type="button" hidden></button>
     <div class="listhead"><h2 id="listTitle"></h2><button id="seeAll" type="button">Lihat semua</button></div>
     <div id="list"></div>
     <section id="settings" hidden>
@@ -123,7 +125,7 @@ dialog[open]{animation:in .22s ease-out}dialog::backdrop{background:#0b0720a8}di
 <dialog id="ask"><p id="askText"></p><div class="row"><button id="no">Batal</button><button id="yes" class="primary">Ya, sudah dikirim</button></div></dialog>
 <script>
 const $ = (id) => document.getElementById(id);
-let key = sessionStorage.getItem("adminKey") || "", tab = "PENDING", payouts = [], top10 = [], pendingIds = [], timer;
+let key = sessionStorage.getItem("adminKey") || "", tab = "PENDING", payouts = [], top10 = [], pendingIds = [], pendingCsvIds = [], askVia = "manual", timer;
 let prefs = { theme: "light", refresh: "20", order: "old", confirm: "1" };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem("adminPrefs"))); } catch (e) {}
 function applyPrefs() {
@@ -160,16 +162,19 @@ function logout(message) {
   $("app").hidden = true; $("login").hidden = false; $("msg").textContent = message || "";
 }
 
-function askDone(list) {
+function askDone(list, via = "manual") {
+  askVia = via;
   pendingIds = list.map((p) => p.payoutId);
-  $("askText").textContent = `Sudah kirim R$ ${sum(list)} ke @${list[0].username}? ${list.length} klaim akan ditandai DONE.`;
+  $("askText").textContent = via === "payout"
+    ? `Konfirmasi: CSV sudah diunggah dan diproses di Creator Dashboard? ${list.length} klaim (R$ ${sum(list)}) dari ${new Set(list.map((p) => p.userId)).size} pemain akan ditandai DONE.`
+    : `Sudah kirim R$ ${sum(list)} ke @${list[0].username}? ${list.length} klaim akan ditandai DONE.`;
   if (prefs.confirm === "0") $("yes").onclick(); else $("ask").showModal();
 }
 $("yes").onclick = async () => {
   if ($("yes").disabled) return;
   $("yes").disabled = true;
   try {
-    const r = await call("/admin/payout/done-bulk", { method: "POST", body: JSON.stringify({ payoutIds: pendingIds }) });
+    const r = await call("/admin/payout/done-bulk", { method: "POST", body: JSON.stringify({ payoutIds: pendingIds, via: askVia }) });
     $("msg").textContent = `${r.done} klaim (R$ ${r.total}) ditandai DONE. Roblox mengonfirmasi saat pemain online.`;
     await load();
   } catch (e) { $("msg").textContent = "Gagal: " + e.message; }
@@ -178,6 +183,7 @@ $("yes").onclick = async () => {
 $("no").onclick = () => $("ask").close();
 
 const ICONS = {
+  csv: "M6 2h9l5 5v15H6zM15 2v5h5M9 13h6M9 17h6M9 9h1",
   bell: "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4", search: "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M16 16l5 5", check: "M12 2l3 2 4 1 1 4 2 3-2 3-1 4-4 1-3 2-3-2-4-1-1-4-2-3 2-3 1-4 4-1zM8 12l3 3 5-6", next: "M9 5l7 7-7 7",
   users: "M9 11a3 3 0 1 0 0-6a3 3 0 0 0 0 6M3 20c0-6 12-6 12 0M16 6a3 3 0 0 1 0 5M18 15c2 1 3 2 3 5", clock: "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3 2",
   coin: "M12 2l9 5v10l-9 5-9-5V7zM12 8l4 2v4l-4 2-4-2v-4z", reload: "M20 12a8 8 0 1 1-3-6M18 2v5h-5",
@@ -258,6 +264,11 @@ function render() {
     DONE: ["Sudah dikirim", "Riwayat payout yang selesai", "Done list"], ALL: ["Semua klaim", "Pending dan done", "Semua list"],
     TOP: ["Top spender", "Total belanja dan cashback di map", "Peringkat"], SET: ["Setting", "Atur tampilan admin", ""] }[tab];
   $("title").textContent = title; $("subtitle").textContent = sub; $("listTitle").textContent = head;
+  $("csvBtn").hidden = tab !== "PENDING";
+  $("csvBtn").replaceChildren(icon("csv"), pendingCsvIds.length ? `Tandai CSV ini Done (${pendingCsvIds.length} klaim)` : "Siapkan Payout (CSV Eligible)");
+  $("csvBtn").onclick = pendingCsvIds.length
+    ? () => { const ids = pendingCsvIds; pendingCsvIds = []; askDone(payouts.filter((p) => ids.includes(p.payoutId)), "payout"); }
+    : () => $("csvBtn")._prepare();
   $("settings").hidden = tab !== "SET";
   $("list").hidden = document.querySelector(".tools").hidden = document.querySelector(".listhead").hidden = tab === "SET";
   $("hero").hidden = tab !== "PENDING";
@@ -292,6 +303,21 @@ function render() {
 
 $("login").onsubmit = (e) => { e.preventDefault(); key = $("pw").value; sessionStorage.setItem("adminKey", key); $("msg").textContent = ""; load(); };
 $("out").onclick = () => logout();
+$("csvBtn")._prepare = async () => {
+  $("csvBtn").disabled = true;
+  try {
+    const r = await call("/admin/payout/prepare-csv");
+    if (!r.rows.length) { $("msg").textContent = "Tidak ada klaim Eligible yang siap dibayar."; return; }
+    const blob = new Blob([r.csv], { type: "text/csv" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `jablox-payout-${new Date().toISOString().slice(0, 10)}.csv` });
+    document.body.append(a); a.click(); a.remove();
+    pendingCsvIds = r.rows.flatMap((row) => row.payoutIds);
+    $("msg").textContent = `CSV untuk ${r.rows.length} pemain (R$ ${r.total}) terunduh` + (r.skipped ? `, ${r.skipped} klaim lain dilewati (belum Eligible)` : "") +
+      `. Upload di Creator Dashboard > grup > Payouts > Send Robux, lalu balik ke sini dan tekan tombol di bawah untuk menandai Done.`;
+    render();
+  } catch (e) { $("msg").textContent = "Gagal menyiapkan CSV: " + e.message; }
+  $("csvBtn").disabled = false;
+};
 $("refresh").onclick = async () => { $("refresh").classList.add("spin"); await load(); $("refresh").classList.remove("spin"); };
 $("refresh").append(icon("reload"));
 $("searchbox").prepend(icon("search"));
