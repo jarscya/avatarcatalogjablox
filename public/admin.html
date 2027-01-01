@@ -76,6 +76,16 @@ dialog{border:1px solid var(--edge);border-radius:18px;background:var(--solid);c
 dialog[open]{animation:in .22s ease-out}dialog::backdrop{background:#0b0720a8}dialog .row button{flex:1}
 @media(max-width:374px){.foot button svg{display:none}.foot .sub{font-size:9.5px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* penanda sukses */
+.card.sukses{background:linear-gradient(90deg,#22c55e38,#22c55e17),var(--solid);border-color:#22c55e80;box-shadow:inset 4px 0 0 #16a34a,var(--shadow)}
+.sukses .amount{color:var(--ok)}.sukses .claim,.sukses .avatar{background:#22c55e24}
+.done-tag{display:flex;align-items:center;gap:3px;min-height:27px;padding:2px 8px;border-radius:9px;background:#15803d;color:#fff;font-size:10.5px;font-weight:700;white-space:nowrap}
+.done-tag svg{width:12px;height:12px}
+.top{display:flex;align-items:center;gap:6px;min-width:0}.top .name{min-width:0}
+@media(max-width:379px){.foot{gap:3px}.foot .badge{padding:3px 5px}}
+/* ID tidak terpotong */
+.foot .sub{flex:none}.foot button{padding:2px 6px}
+@media(max-width:429px){.foot button:not(.primary) svg,.foot button:nth-of-type(1) svg{display:none}.foot .sub{font-size:10px}}
 </style>
 </head>
 <body>
@@ -209,8 +219,11 @@ function playerCard(list) {
     iconBtn("nota", "Nota", open ? "primary" : "", toggle),
     iconBtn("copy", "Salin USN", "", () => copyText(p.username, "Username")));
   if (pending) foot.append(iconBtn("done", list.length > 1 ? `Done ${list.length}` : "Done", "primary", () => askDone(list)));
-  const card = el("article", open ? "card open" : "card", el("div", "player",
-    el("div", "avatar", String(p.username).slice(0, 2)), el("div", "name", "@" + p.username), amount, foot));
+  if (!pending) { const tag = el("span", "done-tag", "Success"); tag.prepend(icon("done")); foot.append(tag); }
+  const top = el("div", "top", el("div", "name", "@" + p.username));
+  if (!pending) top.append(badge); // di kartu Success badge pindah ke sebelah nama
+  const card = el("article", "card" + (open ? " open" : "") + (pending ? "" : " sukses"), el("div", "player",
+    el("div", "avatar", String(p.username).slice(0, 2)), top, amount, foot));
   if (!open) return card;
 
   const line = (label, value) => el("div", "line", el("span", "", label), el("b", "", value));
