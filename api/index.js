@@ -180,7 +180,7 @@ async function adminPayouts() {
 
 // Admin: tandai beberapa klaim sekaligus. Tiap klaim tetap satu baris & dikonfirmasi Roblox satu per satu.
 async function adminDoneBulk(b) {
-  if (!Array.isArray(b.payoutIds) || !b.payoutIds.length || b.payoutIds.length > 200) fail(400, "payoutIds tidak valid");
+  if (!Array.isArray(b.payoutIds) || !b.payoutIds.length || b.payoutIds.length > 500) fail(400, "payoutIds tidak valid");
   const ids = new Set(b.payoutIds);
   const list = (await readPayouts()).filter((p) => ids.has(p.payoutId) && p.status === "PENDING" &&
     Number.isInteger(p.amount) && p.amount > 0 && p.userId);
@@ -189,10 +189,31 @@ async function adminDoneBulk(b) {
     spreadsheetId: SHEET_ID,
     requestBody: { valueInputOption: "USER_ENTERED", data: list.flatMap((p) => [
       { range: `${q("PAYOUT HISTORY")}!E${p.row}`, values: [["DONE"]] },
-      { range: `${q("PAYOUT HISTORY")}!G${p.row}:H${p.row}`, values: [[now, "admin"]] },
+      { range: `${q("PAYOUT HISTORY")}!G${p.row}:H${p.row}`, values: [[now, b.via === "payout" ? "admin-group-payout" : "admin"]] },
     ]) },
   });
   return { ok: true, done: list.length, total: list.reduce((t, p) => t + p.amount, 0) };
+}
+
+// CSV untuk diunggah di Creator Dashboard > Group > Payouts > Send Robux.
+// Digabung per userId (batas bawaan Roblox: 1 baris per userId dalam satu unggahan),
+// dan hanya pemain Eligible -- itu syarat dari Roblox sendiri untuk payout grup.
+async function preparePayoutCsv(b) {
+  const { payouts, members } = { payouts: await readPayouts(), members: await memberships() };
+  const pending = payouts.filter((p) => p.status === "PENDING" && Number.isInteger(p.amount) && p.amount > 0 && p.userId);
+  const byUser = new Map();
+  for (const p of pending) {
+    const e = eligibility(members.get(String(p.userId)));
+    if (e.status !== "ELIGIBLE") continue;
+    const row = byUser.get(p.userId) || { userId: p.userId, username: p.username, amount: 0, payoutIds: [] };
+    row.amount += p.amount; row.payoutIds.push(p.payoutId);
+    byUser.set(p.userId, row);
+  }
+  const rows = [...byUser.values()].sort((a, b2) => b2.amount - a.amount);
+  const cap = Number(env.MAX_PAYOUT_PER_BATCH || 0);
+  if (cap) for (const r of rows) if (r.amount > cap) fail(409, `@${r.username} melebihi batas MAX_PAYOUT_PER_BATCH (${r.amount} > ${cap}); proses manual dulu`);
+  const csv = ["userId,payoutInRobux", ...rows.map((r) => `${r.userId},${r.amount}`)].join("\r\n");
+  return { csv, rows, total: rows.reduce((t, r) => t + r.amount, 0), skipped: pending.length - rows.reduce((t, r) => t + r.payoutIds.length, 0) };
 }
 
 // ---------- handler ----------
@@ -337,6 +358,7 @@ module.exports = async (req, res) => {
     if (M === "GET" && path === "/admin/membership-check") { need(admin); return res.json(await membershipCheck(url.searchParams.get("userId"), url.searchParams.get("groupId"))); }
     if (M === "GET" && path === "/admin/payouts") { need(admin); return res.json(await adminPayouts()); }
     if (M === "POST" && path === "/admin/payout/done-bulk") { need(admin); return res.json(await adminDoneBulk(body)); }
+    if (M === "GET" && path === "/admin/payout/prepare-csv") { need(admin); return res.json(await preparePayoutCsv()); }
     if (M === "GET" && path === "/top-spenders") { need(roblox || admin); return res.json(await topSpenders(url.searchParams.get("limit"))); }
     if (M === "POST" && path === "/admin/payout/done") { need(admin); return res.json(await adminDone(body)); }
     fail(404, "not found");
